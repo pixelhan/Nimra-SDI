@@ -28,7 +28,8 @@ The interface is available in **English and Turkish** (Settings → Language).
   resumable uploads, folder sending, progress bar
 - **Window pinning:** drag a window onto the notch or press `Ctrl+Alt+P` → always on top
 - **Devices:** USB/external drives (safe eject), batteries of connected Bluetooth devices,
-  left/right/case battery of Nothing/CMF earbuds, the phone's real battery percentage (while the transfer page is open)
+  separate left/right/case battery for supported wireless earbuds, the phone's real battery percentage
+  (while the transfer page is open)
 - Global microphone shortcut (`Ctrl+Shift+M`), call timer, multi-monitor, start with Windows
 
 ## Install
@@ -89,7 +90,7 @@ npm run preview  # UI preview in the browser with demo controls: http://localhos
 | `notif.rs` | Reading Windows notifications |
 | `perf.rs` | CPU, RAM, GPU, full-screen detection, DirectX FPS (ETW) |
 | `devices.rs` | Internet speed, USB drives, Bluetooth batteries |
-| `nothing.rs` | Nothing / CMF earbud battery (RFCOMM, read only) |
+| `nothing.rs` | Earbud battery over Bluetooth RFCOMM (read only) |
 | `transfer.rs` | Phone transfer server |
 | `firewall.rs` | Firewall permission (via UAC) |
 | `clipboard.rs` | Clipboard history |
