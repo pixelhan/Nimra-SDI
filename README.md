@@ -27,9 +27,7 @@ The interface is available in **English and Turkish** (Settings → Language).
 - **Phone file transfer:** via QR code, to/from a phone on the same network; one-time access key, compression,
   resumable uploads, folder sending, progress bar
 - **Window pinning:** drag a window onto the notch or press `Ctrl+Alt+P` → always on top
-- **Devices:** USB/external drives (safe eject), batteries of connected Bluetooth devices,
-  separate left/right/case battery for supported wireless earbuds, the phone's real battery percentage
-  (while the transfer page is open)
+- **Devices:** USB/external drives (safe eject), batteries of connected Bluetooth devices
 - Global microphone shortcut (`Ctrl+Shift+M`), call timer, multi-monitor, start with Windows
 
 ## Install
