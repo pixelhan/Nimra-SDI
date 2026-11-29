@@ -1,0 +1,15 @@
+{
+  "name": "nimra-sdi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dynamic Island style notch for Windows",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri",
+    "preview": "python -m http.server 5317 --directory src"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

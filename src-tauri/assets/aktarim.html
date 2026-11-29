@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yerel Aktarım</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#0f1115;color:#e8e8e8}
+ header{padding:14px 16px;background:#1a1d24;font-weight:600}
+ section{padding:12px 16px;border-bottom:1px solid #222}
+ h2{font-size:15px;margin:0 0 10px;color:#9ab}
+ button,input[type=text],select{font-size:16px;padding:10px;border-radius:8px;border:1px solid #333;background:#22262f;color:#eee}
+ button{background:#2f6fed;border:none;cursor:pointer}
+ button.ikinci{background:#3a3f4b}
+ button:disabled{background:#444;color:#999}
+ #sohbet{height:160px;overflow-y:auto;background:#15181e;border-radius:8px;padding:8px;margin-bottom:8px}
+ .m{margin:4px 0;padding:6px 9px;border-radius:8px;background:#232833;max-width:85%;word-wrap:break-word}
+ .ben{background:#244a8f;margin-left:auto}
+ .m small{display:block;color:#9ab;font-size:11px}
+ .satir{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.satir input[type=text]{flex:1}
+ ul{list-style:none;padding:0;margin:0}
+ li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #1e2128}
+ li a{color:#7fb2ff;text-decoration:none;word-break:break-all}
+ #ilerleme{height:8px;background:#22262f;border-radius:4px;margin-top:10px;overflow:hidden}
+ #cubuk{height:100%;width:0;background:#2fbf71;transition:width .2s}
+ #hiz{display:flex;justify-content:space-between;margin-top:8px;font-variant-numeric:tabular-nums}
+ #hiz b{font-size:24px;color:#2fbf71}
+ .kucuk{font-size:13px;color:#9ab;margin-top:4px}
+ label{font-size:13px;color:#9ab}
+ #test b{color:#2fbf71}
+ .gizli{display:none}
+ .dosyaBtn{display:inline-block;padding:10px;border-radius:8px;background:#3a3f4b;font-size:16px;cursor:pointer}
+</style></head><body>
+<header>📡 Yerel Aktarım · Nimra SDI <span id="ad" style="float:right;font-weight:400;color:#9ab"></span></header>
+
+<section><h2>Gönder</h2>
+ <div class="satir">
+  <label class="dosyaBtn">📄 Dosya<input id="dosyalar" class="gizli" type="file" multiple onchange="secimGoster()"></label>
+  <label class="dosyaBtn">📁 Klasör<input id="klasor" class="gizli" type="file" webkitdirectory multiple onchange="secimGoster()"></label>
+  <button id="yukleBtn" onclick="yukle()">Gönder</button>
+ </div>
+ <div id="secim" class="kucuk"></div>
+ <div id="ilerleme"><div id="cubuk"></div></div>
+ <div id="hiz"><span><b id="mbs">0.0</b> MB/s <span id="net" class="kucuk"></span></span><span id="kalan"></span></div>
+ <div id="durum" class="kucuk"></div>
+ <div class="kucuk">Yarıda kalırsa aynı dosyaları seçip tekrar Gönder'e bas: kaldığı yerden devam eder.</div>
+</section>
+
+<section><h2>Hız</h2>
+ <div class="satir">
+  <button class="ikinci" id="otoBtn" onclick="otomatikAyar()">⚡ Otomatik ayarla</button>
+  <button class="ikinci" id="testBtn" onclick="hizTesti()">Hız testi</button>
+ </div>
+ <div class="satir" style="margin-top:8px">
+  <label>Paralel <select id="paralel"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option><option>12</option><option>16</option></select></label>
+  <label>Parça <select id="parca"><option value="4">4 MB</option><option value="8" selected>8 MB</option><option value="16">16 MB</option><option value="32">32 MB</option></select></label>
+  <label><input type="checkbox" id="sikistir" checked> Akıllı sıkıştırma</label>
+  <label><input type="checkbox" id="uyanik" checked> Ekranı açık tut</label>
+ </div>
+ <div id="test" class="kucuk"></div>
+</section>
+
+<section><h2>Mesajlar / Pano</h2>
+ <div id="sohbet"></div>
+ <div class="satir"><input id="metin" type="text" placeholder="Metin veya link yaz...">
+ <button onclick="gonder()">Gönder</button></div>
+</section>
+
+<section><h2>Paylaşılan dosyalar <a href="/zip" style="float:right;font-size:13px;color:#7fb2ff">⬇ Tümünü indir (ZIP)</a></h2><ul id="liste"></ul></section>
+
+<video id="uyanikVideo" playsinline loop muted style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;right:0"
+ src="data:video/mp4;base64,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"></video>
+
+<script>
+const $ = id => document.getElementById(id);
+const EN = document.documentElement.dataset.lang === 'en';
+const T = (tr, en) => EN ? en : tr;
+const STATIC_EN = {'Gönder':'Send','📄 Dosya':'📄 File','📁 Klasör':'📁 Folder','Hız':'Speed','Mesajlar / Pano':'Messages / Clipboard',
+  'Paylaşılan dosyalar':'Shared files','⬇ Tümünü indir (ZIP)':'⬇ Download all (ZIP)','⚡ Otomatik ayarla':'⚡ Auto-tune','Hız testi':'Speed test',
+  'Paralel':'Parallel','Parça':'Chunk','Akıllı sıkıştırma':'Smart compression','Ekranı açık tut':'Keep screen on',
+  "Yarıda kalırsa aynı dosyaları seçip tekrar Gönder'e bas: kaldığı yerden devam eder.":'If it stops halfway, select the same files and press Send again: it resumes where it left off.',
+  '📡 Yerel Aktarım · Nimra SDI':'📡 Local Transfer · Nimra SDI'};
+if (EN) addEventListener('DOMContentLoaded', () => {
+  document.title = 'Local Transfer';
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const n = w.currentNode, k = n.nodeValue.trim(); if (STATIC_EN[k]) n.nodeValue = n.nodeValue.replace(k, STATIC_EN[k]); }
+  const m = $('metin'); if (m) m.placeholder = 'Type text or a link...';
+});
+const MB = 1048576;
+const mb = b => b>=1073741824 ? (b/1073741824).toFixed(2)+' GB' : (b/MB).toFixed(1)+' MB';
+function sure(s){ if(!isFinite(s)||s<0) return ''; s=Math.ceil(s); const d=Math.floor(s/60); return d? d+T(' dk ',' min ')+(s%60)+T(' sn',' s') : s+T(' sn',' s'); }
+const bekle = ms => new Promise(r=>setTimeout(r,ms));
+const CS_VAR = typeof CompressionStream !== 'undefined';
+const SIKISMAZ = /\.(mp4|mkv|mov|avi|webm|m4v|3gp|ts|jpg|jpeg|png|heic|heif|webp|gif|avif|mp3|m4a|aac|ogg|opus|flac|zip|rar|7z|gz|tgz|bz2|xz|zst|lz4|apk|xapk|ipa|jar|docx|xlsx|pptx|odt|pdf|epub|cab|msi|dmg)$/i;
+
+let ad = localStorage.getItem('ad');
+if(!ad){ ad=(/Android|iPhone|iPad/i.test(navigator.userAgent)?T('Telefon','Phone'):T('Bilgisayar','Computer'))+'-'+Math.floor(Math.random()*100); localStorage.setItem('ad',ad); }
+$('ad').textContent = ad;
+for(const k of ['paralel','parca']){ const v=localStorage.getItem(k); if(v) $(k).value=v; $(k).onchange=()=>localStorage.setItem(k,$(k).value); }
+for(const k of ['sikistir','uyanik']){ const v=localStorage.getItem(k); if(v!==null) $(k).checked=v==='1'; $(k).onchange=()=>localStorage.setItem(k,$(k).checked?'1':'0'); }
+if(!CS_VAR){ $('sikistir').checked=false; $('sikistir').disabled=true; }
+const ayar = () => ({P:+$('paralel').value, C:+$('parca').value*MB});
+
+let kilitWake=null;
+async function uyanikBaslat(){
+  if(!$('uyanik').checked) return;
+  try{ if(navigator.wakeLock) kilitWake=await navigator.wakeLock.request('screen'); }catch(e){}
+  try{ await $('uyanikVideo').play(); }catch(e){}
+}
+function uyanikBitir(){ try{kilitWake&&kilitWake.release();}catch(e){} kilitWake=null; $('uyanikVideo').pause(); }
+
+function seciliDosyalar(){ return [...$('dosyalar').files, ...$('klasor').files]; }
+function secimGoster(){ const f=seciliDosyalar(); $('secim').textContent = f.length ? f.length+T(' dosya, ',' file(s), ')+mb(f.reduce((a,d)=>a+d.size,0)) : ''; }
+const yolu = f => f.webkitRelativePath || f.name;
+
+function kimlik(s){
+  let h1=0x811c9dc5, h2=0x01000193;
+  for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,16777619)>>>0; h2=Math.imul(h2^c,2246822519)>>>0; }
+  return h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0');
+}
+
+async function deflate(blob){ return await new Response(blob.stream().pipeThrough(new CompressionStream('deflate'))).blob(); }
+async function sikistirilsinMi(f){
+  if(!CS_VAR || !$('sikistir').checked || f.size<64*1024 || SIKISMAZ.test(f.name)) return false;
+  try{
+    const ornek=f.slice(0, Math.min(MB, f.size)); const t=performance.now();
+    const c=await deflate(ornek); const sn=(performance.now()-t)/1000;
+    const oran=c.size/ornek.size;
+    const cekirdek=Math.min(ayar().P, navigator.hardwareConcurrency||4);
+    const sikHiz=ornek.size/MB/Math.max(sn,0.001)*cekirdek;
+    const wifi=+(localStorage.getItem('agHizi')||30);
+    return Math.max(oran/wifi, 1/sikHiz) < 0.9/wifi;
+  }catch(e){ return false; }
+}
+
+function gostergeBaslat(toplam, onceden){
+  let etkin=0, ag=0; const t0=performance.now(); const ornek=[[t0,0,0]];
+  const id=setInterval(()=>{
+    const t=performance.now(); ornek.push([t,etkin,ag]);
+    while(ornek.length>2 && t-ornek[0][0]>3000) ornek.shift();
+    const [ta,ea,ga]=ornek[0]; const dt=(t-ta)/1000||1;
+    const hiz=(etkin-ea)/dt, aghiz=(ag-ga)/dt, biten=onceden+etkin;
+    $('mbs').textContent=(hiz/MB).toFixed(1);
+    $('net').textContent = (aghiz>0 && hiz>aghiz*1.05) ? '(Wi-Fi: '+(aghiz/MB).toFixed(1)+T(' MB/s, sıkıştırma ile)',' MB/s, with compression)') : '';
+    $('cubuk').style.width=(toplam?biten/toplam*100:100)+'%';
+    $('kalan').textContent=hiz>0?'kalan '+sure((toplam-biten)/hiz):'';
+    $('durum').textContent=mb(biten)+' / '+mb(toplam)+(onceden?T(' (önceden gelen: ',' (already received: ')+mb(onceden)+')':'');
+  },250);
+  return { ekle:(e,a)=>{etkin+=e; ag+=a;}, dur:()=>{clearInterval(id); return [etkin,ag,(performance.now()-t0)/1000];} };
+}
+
+async function parcaGonder(is, ekle){
+  let govde=is.dosya.slice(is.ofs, is.ofs+is.uzunluk), sik=false;
+  if(is.sik){ try{ const c=await deflate(govde); if(c.size<govde.size*0.95){ govde=c; sik=true; } }catch(e){} }
+  const oran = govde.size ? is.uzunluk/govde.size : 1;
+  return new Promise((ok,hata)=>{
+    const x=new XMLHttpRequest(); let onceki=0;
+    const q=new URLSearchParams({id:is.id,i:is.i});
+    x.open('PUT','/api/parca?'+q);
+    if(sik) x.setRequestHeader('X-Sikistirma','deflate');
+    x.upload.onprogress=e=>{ const d=e.loaded-onceki; onceki=e.loaded; ekle(d*oran, d); };
+    x.onload=()=>{ if(x.status===200){ const d=govde.size-onceki; ekle(d*oran,d); ok(); } else { ekle(-onceki*oran,-onceki); hata('HTTP '+x.status); } };
+    x.onerror=x.ontimeout=()=>{ ekle(-onceki*oran,-onceki); hata('bağlantı'); };
+    x.timeout=180000;
+    x.send(govde);
+  });
+}
+let aktif=false;
+window.addEventListener('beforeunload',e=>{ if(aktif){ e.preventDefault(); e.returnValue=''; } });
+
+async function yukle(){
+  const dosyalar=seciliDosyalar(); if(!dosyalar.length) return;
+  const {P,C}=ayar(); $('yukleBtn').disabled=true; aktif=true; uyanikBaslat();
+  $('durum').textContent=T('Hazırlanıyor...','Preparing...');
+  const kayit=dosyalar.map(d=>({id:kimlik(yolu(d)+'|'+d.size+'|'+d.lastModified+'|'+C), parca:C, boyut:d.size, ad:yolu(d)}));
+  let durumlar=[];
+  for(let tekrar=1;;tekrar++){
+    try{ durumlar=await (await fetch('/api/durum',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(kayit)})).json(); break; }
+    catch(e){ if(tekrar>=6){ $('durum').textContent=T('Bilgisayara ulaşılamıyor.','Cannot reach the computer.'); $('yukleBtn').disabled=false; aktif=false; uyanikBitir(); return; } await bekle(1000*tekrar); }
+  }
+  const isler=[]; let toplam=0, onceden=0; let sikSayi=0;
+  for(let k=0;k<dosyalar.length;k++){
+    const d=dosyalar[k], id=kayit[k].id; toplam+=d.size;
+    const set=new Set(durumlar[k].alinan); const n=Math.max(1,Math.ceil(d.size/C));
+    const eksik=[];
+    for(let i=0;i<n;i++){ const ofs=i*C, uzunluk=Math.min(C,d.size-ofs);
+      if(set.has(i)) onceden+=uzunluk; else eksik.push({dosya:d,id,i,ofs,uzunluk,sik:false}); }
+    if(eksik.length && d.size>=64*1024){ const s=await sikistirilsinMi(d); if(s){ sikSayi++; eksik.forEach(e=>e.sik=true); } }
+    isler.push(...eksik);
+  }
+  if(sikSayi) $('test').textContent=sikSayi+T(' dosya sıkıştırılarak gönderilecek.',' file(s) will be sent compressed.');
+  const g=gostergeBaslat(toplam, onceden);
+  let sira=0, basarisiz=0;
+  async function isci(){
+    while(sira<isler.length){
+      const is=isler[sira++];
+      for(let deneme=1;;deneme++){
+        try{ await parcaGonder(is,g.ekle); break; }
+        catch(e){
+          if(deneme>=6){ basarisiz++; break; }
+          $('durum').textContent=T('Bağlantı sorunu, tekrar deneniyor (','Connection problem, retrying (')+deneme+')...';
+          await bekle(800*deneme);
+        }
+      }
+    }
+  }
+  await Promise.all(Array.from({length:P}, isci));
+  const [etkin,ag,sn]=g.dur(); aktif=false; uyanikBitir();
+  if(ag>32*MB && sn>1) localStorage.setItem('agHizi',(ag/MB/sn).toFixed(1));
+  $('mbs').textContent=(etkin/MB/(sn||1)).toFixed(1);
+  $('net').textContent = ag<etkin*0.95 ? T('(ağdan geçen: ','(over the network: ')+mb(ag)+')' : '';
+  $('kalan').textContent='';
+  if(basarisiz){
+    $('durum').textContent=T(`⚠ ${basarisiz} parça gönderilemedi. Bağlantıyı kontrol edip tekrar Gönder'e bas, kaldığı yerden devam eder.`,`⚠ ${basarisiz} chunk(s) failed. Check the connection and press Send again; it resumes where it left off.`);
+  } else {
+    $('cubuk').style.width='100%';
+    $('durum').textContent=T(`✔ ${dosyalar.length} dosya, ${mb(toplam)} — ${sure(sn)||'0 sn'} (ortalama hız yukarıda)`,`✔ ${dosyalar.length} file(s), ${mb(toplam)} — ${sure(sn)||'0 s'} (average speed above)`);
+  }
+  $('yukleBtn').disabled=false; listele();
+}
+
+let testBlob=null;
+function rastgeleBlob(){
+  if(testBlob) return testBlob;
+  const a=new Uint8Array(8*MB);
+  for(let i=0;i<a.length;i+=65536) crypto.getRandomValues(a.subarray(i,i+65536));
+  return testBlob=new Blob([a]);
+}
+async function olcYukleme(P, ms){
+  const blob=rastgeleBlob(); let giden=0; const bitis=performance.now()+ms, t0=performance.now();
+  await Promise.all(Array.from({length:P}, async()=>{
+    while(performance.now()<bitis){
+      await new Promise(ok=>{ const x=new XMLHttpRequest(); let o=0;
+        x.open('PUT','/api/test'); x.upload.onprogress=e=>{ giden+=e.loaded-o; o=e.loaded; if(performance.now()>bitis) x.abort(); };
+        x.onloadend=ok; x.send(blob); });
+    }
+  }));
+  return giden/MB/((performance.now()-t0)/1000);
+}
+async function olcIndirme(P, ms){
+  let alinan=0; const bitis=performance.now()+ms, t0=performance.now();
+  await Promise.all(Array.from({length:P}, async()=>{
+    while(performance.now()<bitis){
+      try{
+        const r=await fetch('/api/test?mb=256&r='+Math.random(),{cache:'no-store'}); const ok=r.body.getReader();
+        while(true){ const {done,value}=await ok.read(); if(done) break; alinan+=value.length;
+          if(performance.now()>bitis){ ok.cancel(); break; } }
+      }catch(e){ break; }
+    }
+  }));
+  return alinan/MB/((performance.now()-t0)/1000);
+}
+async function hizTesti(){
+  const {P}=ayar(); $('testBtn').disabled=$('otoBtn').disabled=true; uyanikBaslat();
+  const t=$('test'); t.innerHTML=T('İndirme ölçülüyor...','Measuring download...');
+  const ind=await olcIndirme(P,6000);
+  t.innerHTML=T(`İndirme: <b>${ind.toFixed(1)} MB/s</b> · Yükleme ölçülüyor...`,`Download: <b>${ind.toFixed(1)} MB/s</b> · Measuring upload...`);
+  const yuk=await olcYukleme(P,6000); localStorage.setItem('agHizi',yuk.toFixed(1));
+  t.innerHTML=T(`Bilgisayar → bu cihaz: <b>${ind.toFixed(1)} MB/s</b> · Bu cihaz → bilgisayar: <b>${yuk.toFixed(1)} MB/s</b> (paralel ${P})<br>
+   1 GB ≈ ${sure(1024/ind)} / ${sure(1024/yuk)} (sıkıştırma olmadan)`,`Computer → this device: <b>${ind.toFixed(1)} MB/s</b> · This device → computer: <b>${yuk.toFixed(1)} MB/s</b> (parallel ${P})<br>
+   1 GB ≈ ${sure(1024/ind)} / ${sure(1024/yuk)} (without compression)`);
+  $('testBtn').disabled=$('otoBtn').disabled=false; uyanikBitir();
+}
+async function otomatikAyar(){
+  $('testBtn').disabled=$('otoBtn').disabled=true; uyanikBaslat();
+  const t=$('test'); const sonuc=[];
+  for(const P of [1,2,4,6,8,12,16]){
+    t.innerHTML=T(`Paralel ${P} deneniyor... `,`Trying parallel ${P}... `)+sonuc.map(([p,h])=>p+': '+h.toFixed(1)).join(' · ');
+    sonuc.push([P, await olcYukleme(P,2500)]);
+    if(sonuc.length>=3 && sonuc.at(-1)[1] < Math.max(...sonuc.map(s=>s[1]))*0.97 && sonuc.at(-2)[1] < Math.max(...sonuc.map(s=>s[1]))*0.97) break;
+  }
+  const en=Math.max(...sonuc.map(s=>s[1]));
+  const secilen=sonuc.find(s=>s[1]>=en*0.97);
+  $('paralel').value=secilen[0]; localStorage.setItem('paralel',secilen[0]); localStorage.setItem('agHizi',secilen[1].toFixed(1));
+  t.innerHTML=sonuc.map(([p,h])=>(p===secilen[0]?'<b>':'')+p+': '+h.toFixed(1)+' MB/s'+(p===secilen[0]?'</b>':'')).join(' · ')
+    +T(`<br>✔ Paralel = ${secilen[0]} seçildi (${en.toFixed(1)} MB/s). 1 GB ≈ ${sure(1024/secilen[1])}`,`<br>✔ Parallel = ${secilen[0]} chosen (${en.toFixed(1)} MB/s). 1 GB ≈ ${sure(1024/secilen[1])}`);
+  $('testBtn').disabled=$('otoBtn').disabled=false; uyanikBitir();
+}
+
+let sonId=0;
+async function mesajlariAl(){
+  try{
+    const d=await (await fetch('/api/mesajlar?son='+sonId)).json(); const kutu=$('sohbet');
+    for(const m of d){
+      sonId=Math.max(sonId,m.id);
+      const div=document.createElement('div'); div.className='m'+(m.kim===ad?' ben':'');
+      div.innerHTML='<small></small><span></span>';
+      div.querySelector('small').textContent=m.kim+' · '+m.zaman;
+      div.querySelector('span').textContent=m.metin;
+      div.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(m.metin);
+      kutu.appendChild(div); kutu.scrollTop=kutu.scrollHeight;
+    }
+  }catch(e){}
+}
+async function gonder(){
+  const i=$('metin'); if(!i.value.trim()) return;
+  await fetch('/api/mesaj',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kim:ad,metin:i.value})});
+  i.value=''; mesajlariAl();
+}
+$('metin').addEventListener('keydown',e=>{if(e.key==='Enter')gonder();});
+async function listele(){
+  try{
+    const d=await (await fetch('/api/dosyalar')).json(); const ul=$('liste'); ul.innerHTML='';
+    if(!d.length) ul.innerHTML='<li style="color:#678">'+T('Henüz dosya yok','No files yet')+'</li>';
+    for(const f of d.slice(0,300)){
+      const li=document.createElement('li');
+      const a=document.createElement('a'); a.href='/indir/'+f.ad.split('/').map(encodeURIComponent).join('/');
+      a.textContent=f.ad; a.download=f.ad.split('/').pop();
+      const s=document.createElement('small'); s.textContent=f.boyut; s.style.color='#9ab'; s.style.whiteSpace='nowrap';
+      li.append(a,s); ul.appendChild(li);
+    }
+    if(d.length>300){ const li=document.createElement('li'); li.style.color='#678'; li.textContent=T('... ve ','... and ')+(d.length-300)+T(' dosya daha (ZIP ile hepsini indir)',' more files (download all as ZIP)'); ul.appendChild(li); }
+  }catch(e){}
+}
+setInterval(mesajlariAl,1500); setInterval(()=>{ if(!aktif) listele(); },4000);
+mesajlariAl(); listele();
+(async()=>{
+  if(!navigator.getBattery) return;
+  try{
+    const b=await navigator.getBattery();
+    const bildir=()=>fetch('/api/pil',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seviye:b.level,sarj:b.charging})}).catch(()=>{});
+    b.addEventListener('levelchange',bildir); b.addEventListener('chargingchange',bildir);
+    bildir(); setInterval(bildir,60000);
+  }catch(e){}
+})();
+</script></body></html>
