@@ -108,12 +108,6 @@ npm run preview  # UI preview in the browser with demo controls: http://localhos
 - Some internal identifiers and the phone-transfer API paths are still Turkish, as they come from the original
   Local Transfer protocol.
 
-## Acknowledgements
-
-- Nothing/CMF earbud protocol details:
-  [r-witz/omarchy-nothing-ear](https://github.com/r-witz/omarchy-nothing-ear) and related discussions.
-- Inspiration: NotchPixel, MewNotch.
-
 ## License
 
 [MIT](LICENSE)
