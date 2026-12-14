@@ -21,6 +21,7 @@ mod dropzone;
 mod media;
 mod perf;
 mod pin;
+mod push;
 mod shelf;
 mod shortcuts;
 mod system;
@@ -103,6 +104,14 @@ fn spawn_hover_watcher(app: AppHandle) {
                 .lock()
                 .map(|r| *r)
                 .unwrap_or_default();
+            push::TOP.store(wr.top, std::sync::atomic::Ordering::Relaxed);
+            let mid = (wr.left + wr.right) / 2;
+            let half = (140.0 * scale) as i32;
+            push::ZONE_L.store(mid - half, std::sync::atomic::Ordering::Relaxed);
+            push::ZONE_R.store(mid + half, std::sync::atomic::Ordering::Relaxed);
+            if tick % 10 < step {
+                push::update(&app, Some(h));
+            }
             let lx = (cur.x - wr.left) as f64 / scale;
             let ly = (cur.y - wr.top) as f64 / scale;
             let win_w = (wr.right - wr.left) as f64 / scale;
@@ -266,6 +275,7 @@ pub fn run() {
             devices::eject_drive,
             devices::get_bt_batteries,
             set_language,
+            push::set_push_mode,
             look::set_capture_hidden,
             look::set_bg_sampling,
             look::set_memory_low,

@@ -11,6 +11,8 @@ The interface is available in **English and Turkish** (Settings → Language).
 **Notch**
 - Collapsed: clock, album art of the playing song, battery; call timer, focus timer and internet speed
 - On hover it grows into a long, slim **preview strip** (date, song, weather, battery, headphones…); click to open the panel
+- **Push to open:** over a maximized window the notch turns transparent and lets clicks through to the tabs
+  below; push the mouse against the top edge to open it
 - Volume and brightness changes are shown only in the notch — **the Windows box at the bottom no longer appears**
 - Windows notifications in the notch (with the app icon); click to open the app, optionally hide the content
 - Hides while you watch full-screen video; FPS strip in games (DirectX), ghost mode

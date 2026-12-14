@@ -348,6 +348,7 @@ kbd{font-family:inherit;font-size:10.5px;background:rgba(255,255,255,.14);border
 
 #notch{transition:width .55s var(--ease),height .55s var(--ease),border-radius .55s var(--ease),background .3s,opacity .35s}
 #notch.ghost{opacity:.35}
+#notch.pushwait{opacity:.3}
 #notch.gone{opacity:0}
 #notch.gone *{animation-play-state:paused!important}
 html.anchor-left #notch{left:14px;translate:0}
@@ -658,6 +659,9 @@ html.tauri #notch.auto{background:rgba(var(--bgc,14,12,22),.96);border-color:rgb
           <div class="sgroup">Davranış</div>
           <div class="row"><label>Açılma</label>
             <div class="seg" id="setOpen"><button data-v="peek">Önizle, tıkla aç</button><button data-v="hover">Üzerine gelince</button><button data-v="click">Tıklayınca</button></div></div>
+          <div class="row tauri-only"><label>Kenara itince aç</label>
+            <div class="seg" id="setPush"><button data-v="off">Kapalı</button><button data-v="max">Pencere ekranı kaplarken</button><button data-v="always">Her zaman</button></div>
+            <small class="snote">Çentik saydam durur, tıklamalar alttaki pencereye geçer; fareyi üst kenara doğru itince açılır</small></div>
           <div class="row"><label>Mikrofon tuşu</label>
             <div class="seg" id="setMicKey"><button data-v="ctrl+shift+m">Ctrl+Shift+M</button><button data-v="ctrl+alt+m">Ctrl+Alt+M</button><button data-v="pause">Pause</button><button data-v="">Kapalı</button></div></div>
           <div class="row tauri-only"><label>Sabitleme tuşu</label>
@@ -783,7 +787,7 @@ const POMO={focus:{s:1500,l:'Odak'},short:{s:300,l:'Kısa mola'},long:{s:900,l:'
 
 const settings=Object.assign({hud:'progress',theme:'black',accent:'#ff5c8a',open:'peek',micKey:'ctrl+shift+m',
   fsVideo:'hide',fsGame:'strip',stripPos:'center',gameHover:false,
-  pinKey:'ctrl+alt+p',secretSecs:'30',capHide:'show',wave:'lite',notif:'full',volKeys:'notch',lang:'tr'},
+  pinKey:'ctrl+alt+p',secretSecs:'30',capHide:'show',wave:'lite',notif:'full',volKeys:'notch',lang:'tr',pushOpen:'max'},
   JSON.parse(localStorage.getItem('notch-proto')||'{}'));
 if(!settings.designMig){settings.theme='black';settings.designMig=1;localStorage.setItem('notch-proto',JSON.stringify(settings))}
 if(!settings.peekMig){if(settings.open==='hover')settings.open='peek';settings.peekMig=1;localStorage.setItem('notch-proto',JSON.stringify(settings))}
@@ -859,6 +863,8 @@ const EN={
   'Windows bildirimleri':'Windows notifications','Yalnızca uygulama':'App only','Yalnızca uygulama: mesaj içeriği çentikte görünmez':'App only: message content is not shown in the notch',
   'Windows izin vermiyor.':'Windows does not allow it.','İzin ayarını aç':'Open permission setting','Vurgu rengi':'Accent colour',
   'İnternet hızı':'Internet speed','Kapalı çentikte, veri akarken görünür':'Shown on the closed notch while data is flowing',
+  'Kenara itince aç':'Open by pushing to the edge','Pencere ekranı kaplarken':'When a window fills the screen','Her zaman':'Always',
+  'Çentik saydam durur, tıklamalar alttaki pencereye geçer; fareyi üst kenara doğru itince açılır':'The notch stays transparent and clicks pass to the window below; push the mouse against the top edge to open it',
   'Davranış':'Behaviour','Açılma':'Opening','Önizle, tıkla aç':'Preview, click to open','Üzerine gelince':'On hover','Tıklayınca':'On click',
   'Mikrofon tuşu':'Microphone key','Mikrofon tuşu:':'Microphone key:','Mikrofon tuşu kapatıldı':'Microphone key turned off',
   'Sabitleme tuşu':'Pin key','Öndeki pencere her zaman üstte kalır':'Keeps the front window always on top','Şifre koruması':'Password protection',
@@ -978,6 +984,7 @@ function setState(s,d){
   notch.classList.toggle('ghost',s==='ghost');
   notch.classList.toggle('gone',s==='gone');
   notch.classList.toggle('dropzone',s==='pindrop');
+  notch.classList.toggle('pushwait',!!S.pushActive&&s==='collapsed');
   if(s==='expanded')drawSparks();
   applyAnchor(s==='strip'||(s==='expanded'&&S.anchor!=='center'&&stripOn())?settings.stripPos:'center');
   sendHitRect(d);
@@ -992,7 +999,7 @@ function applyAnchor(a){
 }
 function sendHitRect(d){
   if(!TAURI)return;
-  if(quiet()){TAURI.core.invoke('set_hit_rect',{x:0,y:0,w:0,h:0}).catch(()=>{});return}
+  if(quiet()||(S.pushActive&&(S.state==='collapsed'||S.state==='hud'))){TAURI.core.invoke('set_hit_rect',{x:0,y:0,w:0,h:0}).catch(()=>{});return}
   const pad=4,edge=14;
   const x=S.anchor==='left'?edge:S.anchor==='right'?innerWidth-d.w-edge:(innerWidth-d.w)/2;
   TAURI.core.invoke('set_hit_rect',{x:x-pad,y:0,w:d.w+pad*2,h:d.h+pad}).catch(()=>{});
@@ -1026,6 +1033,12 @@ function onHoverLeave(){
 }
 if(TAURI){
   TAURI.event.listen('notch-hover',e=>e.payload?onHoverEnter():onHoverLeave());
+  TAURI.event.listen('push-active',e=>{S.pushActive=e.payload;notch.classList.toggle('pushwait',S.pushActive&&S.state==='collapsed');sendHitRect({w:parseFloat(notch.style.width),h:parseFloat(notch.style.height)})});
+  TAURI.event.listen('notch-push',()=>{
+    if(S.state!=='collapsed'&&S.state!=='hud')return;
+    if(settings.open==='peek'){renderPeek();setState('peek')}else expand();
+    setTimeout(()=>{if(!hovering&&(S.state==='peek'||S.state==='expanded'))collapseIfIdle()},1500);
+  });
 }else{
   notch.addEventListener('mouseenter',onHoverEnter);
   notch.addEventListener('mouseleave',onHoverLeave);
@@ -1942,6 +1955,10 @@ function applySettings(){
     appliedSampling=settings.theme==='auto';
     TAURI.core.invoke('set_bg_sampling',{on:appliedSampling}).catch(()=>{});
   }
+  if(TAURI&&settings.pushOpen!==appliedPush){
+    appliedPush=settings.pushOpen;
+    TAURI.core.invoke('set_push_mode',{mode:settings.pushOpen}).catch(()=>{});
+  }
   if(TAURI&&settings.volKeys!==appliedVolKeys){
     appliedVolKeys=settings.volKeys;
     TAURI.core.invoke('set_volume_keys',{on:settings.volKeys==='notch'})
@@ -1991,7 +2008,7 @@ function applySettings(){
       .catch(err=>toast(String(err)));
   }
 }
-let appliedLang=null,appliedVolKeys=null,appliedNotif=null,appliedMicKey=null,appliedPinKey=null,appliedSecret=null,appliedSampling=null,appliedCapture=null;
+let appliedPush=null,appliedLang=null,appliedVolKeys=null,appliedNotif=null,appliedMicKey=null,appliedPinKey=null,appliedSecret=null,appliedSampling=null,appliedCapture=null;
 if(TAURI){
   const {invoke}=TAURI.core;
   const fillMonitors=()=>invoke('list_monitors').then(list=>{
@@ -2019,7 +2036,7 @@ if(TAURI){
   });
 }
 const SETTING_SEGS=[['#setHud','hud'],['#setTheme','theme'],['#setAccent','accent'],['#setOpen','open'],['#setMicKey','micKey'],
-  ['#setFsVideo','fsVideo'],['#setFsGame','fsGame'],['#setStripPos','stripPos'],['#setPinKey','pinKey'],['#setSecret','secretSecs'],['#setCapture','capHide'],['#setNotif','notif'],['#setVolKeys','volKeys'],['#setLang','lang']];
+  ['#setFsVideo','fsVideo'],['#setFsGame','fsGame'],['#setStripPos','stripPos'],['#setPinKey','pinKey'],['#setSecret','secretSecs'],['#setCapture','capHide'],['#setNotif','notif'],['#setVolKeys','volKeys'],['#setLang','lang'],['#setPush','pushOpen']];
 $('#setGameHover').checked=!!settings.gameHover;
 $('#setGameHover').addEventListener('change',e=>{settings.gameHover=e.target.checked;applySettings()});
 SETTING_SEGS.forEach(([sel,k])=>
